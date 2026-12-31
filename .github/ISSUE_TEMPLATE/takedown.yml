@@ -1,0 +1,40 @@
+name: Takedown / removal request
+description: Request removal of content from this unofficial fan wiki.
+title: "[Takedown]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Include only the URLs and the minimum information needed.
+        Do not attach copyrighted files or post personal or confidential information you
+        do not want public. For a confidential formal notice, use GitHub's copyright
+        complaint process: https://github.com/contact/dmca
+  - type: input
+    id: urls
+    attributes:
+      label: Affected URL(s)
+      description: Page URLs and/or asset URLs to remove.
+      placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: relationship
+    attributes:
+      label: Rights holder or authorization
+      description: State that you own the content or are authorized to act for the rights holder.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context
+      description: Optional details. Do not include confidential information.
+    validations:
+      required: false
+  - type: checkboxes
+    id: public_ack
+    attributes:
+      label: Public issue confirmation
+      options:
+        - label: I understand this issue is public and I have not included confidential information or attached copyrighted files.
+          required: true

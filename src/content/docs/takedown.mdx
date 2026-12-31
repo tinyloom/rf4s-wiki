@@ -1,0 +1,61 @@
+---
+title: Takedown & Removal Requests
+description: How rights holders can request removal of content from this unofficial Rune Factory 4 Special fan wiki.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+export const contactEmail = import.meta.env.PUBLIC_TAKEDOWN_EMAIL;
+export const githubIssueUrl =
+	'https://github.com/tinyloom/rf4s-wiki/issues/new?template=takedown.yml';
+
+<Aside type="caution" title="For rights holders">
+	This is an unofficial, non-commercial fan wiki. If you own content shown here and want
+	it removed, we will act promptly. You do not need a formal legal document for a
+	straightforward removal request.
+</Aside>
+
+## How to request removal
+
+<p>
+	<a class="sl-link-button not-content primary" href={githubIssueUrl}>
+		Open a removal request on GitHub
+	</a>
+</p>
+
+The form opens a **public** GitHub issue in this repository. Please include:
+
+1. The page URL(s) and/or asset URL(s) you want removed.
+2. A statement that you own the content or are authorized to act for the rights holder.
+3. Only the minimum information needed. Do not attach copyrighted files or post personal
+   or confidential information you do not want public.
+
+For a confidential formal notice, use
+[GitHub's copyright complaint process](https://github.com/contact/dmca).
+
+{contactEmail && (
+	<p>
+		<strong>Email:</strong> <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+	</p>
+)}
+
+## What happens next
+
+- We remove or disable the specific asset(s) or text from the site and asset host.
+- We reply to confirm what was removed.
+- Removed content is not re-added.
+
+## What is on this site
+
+- **Facts and original writing:** game data (stats, recipes, drops, locations) and
+  contributor-written guides/summaries.
+- **Game excerpts, when present:** allowlisted low-resolution icons, character portraits,
+  rendered maps/minimaps, selected animated model exports, and short item/skill/menu
+  descriptions, included for identification and reference only.
+- **Not offered for download:** game files, rips, archives, or full-resolution asset
+  packs. Raw game files, full-resolution texture packs, raw model/animation files, raw
+  map data, and game audio/video are not hosted.
+
+The full repository policy is in `POLICY.md`, `NOTICE.md`, and `TAKEDOWN.md`. Licensing:
+site code is MIT; original wiki text is CC-BY-SA-4.0; game-derived data and excerpts
+remain © Marvelous Inc. and their respective owners and are excluded from those licenses.

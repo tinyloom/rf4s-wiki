@@ -1,0 +1,46 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# local deployment CLI state
+.wrangler/
+
+# local staging (never commit generated data or assets here)
+staging/
+
+# raw or extracted game files — never commit
+*.mbundle
+*.bfskl
+*.rf4m
+*.sav
+*.glb
+*.gltf
+*.bin
+*.eng
+*.strings
+*.model
+*.texture
+*.bfsar
+*.bcsar
+*.bfmat
+*.ogg
+*.webm
+
+# OS
+.DS_Store
+Thumbs.db
