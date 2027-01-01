@@ -1,0 +1,15 @@
+---
+const { head, entry } = Astro.locals.starlightRoute;
+const isNotFound = entry.id === '404' || entry.id.endsWith('/404');
+const tags = head.filter(
+	({ tag, attrs }) =>
+		!(
+			isNotFound &&
+			((tag === 'link' && attrs?.rel === 'canonical') ||
+				(tag === 'meta' && attrs?.property === 'og:url'))
+		),
+);
+if (isNotFound) tags.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
+---
+
+{tags.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}

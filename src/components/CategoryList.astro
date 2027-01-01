@@ -1,0 +1,26 @@
+---
+interface Item {
+	label: string;
+	href: string;
+	count?: number;
+}
+
+interface Props {
+	items: Item[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="category-list not-content">
+	{items.map(({ label, href, count }) => (
+		<li>
+			<a href={href}>
+				<span>{label}</span>
+				{count !== undefined && (
+					<span class="count">{count} {count === 1 ? 'page' : 'pages'}</span>
+				)}
+			</a>
+		</li>
+	))}
+</ul>

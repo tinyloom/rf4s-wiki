@@ -1,0 +1,59 @@
+---
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title sl-flex">
+	<img class="site-mark" src="/favicon.svg" alt="" width="34" height="34" />
+	<span class="site-title-text" translate="no">{siteTitle}</span>
+</a>
+
+<style>
+	.site-title {
+		align-items: center;
+		gap: 10px;
+		height: 44px;
+		padding: 0 9px 0 5px;
+		border-radius: 8px;
+		background: var(--header-title-backing);
+		color: var(--header-text);
+		font-family: 'Bitter', Georgia, 'Times New Roman', serif;
+		font-size: clamp(0.95rem, 4vw, 1.125rem);
+		font-weight: 600;
+		line-height: 1;
+		text-decoration: none;
+		text-shadow: none;
+		white-space: nowrap;
+		min-width: 0;
+	}
+
+	.site-mark {
+		display: block;
+		flex-shrink: 0;
+		width: 34px;
+		height: 34px;
+	}
+
+	.site-title-text {
+		display: block;
+		min-width: 0;
+		padding-top: 1px;
+		line-height: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 49.999rem) {
+		.site-title {
+			gap: 8px;
+			height: 44px;
+			padding: 0 7px 0 4px;
+			font-size: 0.9rem;
+		}
+
+		.site-mark {
+			width: 28px;
+			height: 28px;
+		}
+	}
+</style>

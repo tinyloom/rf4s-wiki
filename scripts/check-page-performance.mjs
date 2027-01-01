@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Enforces per-page initial payload and request budgets for built HTML pages.
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,13 +71,8 @@ function localPath(value) {
 
 async function compressedSize(relativePath) {
   if (compressedCache.has(relativePath)) return compressedCache.get(relativePath);
-  let size = 0;
-  try {
-    const buffer = await readFile(path.join(DIST, relativePath));
-    size = brotliCompressSync(buffer).length;
-  } catch {
-    size = 0;
-  }
+  const buffer = await readFile(path.join(DIST, relativePath));
+  const size = brotliCompressSync(buffer).length;
   compressedCache.set(relativePath, size);
   return size;
 }
@@ -105,8 +101,46 @@ async function collectJsDependencies(relativePath, dependencies) {
   for (const spec of specs) {
     const target = path.posix.join(path.posix.dirname(relativePath), spec);
     const normalized = path.posix.normalize(target);
-    if (normalized.startsWith('..') || !normalized.startsWith('_astro/')) continue;
+    if (normalized.startsWith('..')) continue;
     await collectJsDependencies(normalized, dependencies);
+  }
+}
+
+async function collectCssDependencies(relativePath, dependencies) {
+  if (dependencies.has(relativePath)) return;
+  dependencies.add(relativePath);
+  let source;
+  try {
+    source = await readFile(path.join(DIST, relativePath), 'utf8');
+  } catch {
+    return;
+  }
+  const cleaned = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  const specs = new Set();
+  for (const match of cleaned.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?/gi)) {
+    specs.add(match[1]);
+  }
+  for (const match of cleaned.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi)) {
+    specs.add(match[1] ?? match[2] ?? match[3] ?? '');
+  }
+  for (const spec of specs) {
+    if (!spec || spec.startsWith('#') || spec.startsWith('data:')) continue;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(spec)) continue;
+    let pathname;
+    try {
+      const url = new URL(spec, `https://site.local/${relativePath}`);
+      if (url.origin !== 'https://site.local') continue;
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      continue;
+    }
+    const normalized = path.posix.normalize(pathname.replace(/^\/+/, ''));
+    if (!normalized || normalized.startsWith('..')) continue;
+    if (normalized.endsWith('.css')) {
+      await collectCssDependencies(normalized, dependencies);
+    } else {
+      dependencies.add(normalized);
+    }
   }
 }
 
@@ -129,14 +163,23 @@ async function analyzePage(file) {
     if (tag === 'source' && attrs.loading === 'lazy') continue;
 
     const urls = [];
+    const srcsetUrls = (value) =>
+      typeof value === 'string'
+        ? value
+            .split(',')
+            .map((part) => part.trim().split(/\s+/)[0])
+            .filter(Boolean)
+        : [];
     if (tag === 'link') {
       const rel = (attrs.rel || '').toLowerCase();
       if (/(?:^|\s)(stylesheet|icon|shortcut|apple-touch-icon|mask-icon|modulepreload|preload)(?:\s|$)/.test(rel)) {
         if (attrs.href) urls.push(attrs.href);
+        if (attrs.imagesrcset) urls.push(...srcsetUrls(attrs.imagesrcset));
       }
     } else if (['script', 'img', 'source', 'video', 'audio', 'iframe', 'embed'].includes(tag)) {
       if (attrs.src) urls.push(attrs.src);
       if (attrs.poster) urls.push(attrs.poster);
+      if (attrs.srcset) urls.push(...srcsetUrls(attrs.srcset));
     }
 
     for (const raw of urls) {
@@ -152,11 +195,10 @@ async function analyzePage(file) {
 
   const assetDependencies = new Set();
   for (const dep of localDependencies) {
-    if (!dep.startsWith('_astro/')) continue;
     if (dep.endsWith('.js')) {
       await collectJsDependencies(dep, assetDependencies);
     } else if (dep.endsWith('.css')) {
-      assetDependencies.add(dep);
+      await collectCssDependencies(dep, assetDependencies);
     }
   }
 
@@ -170,7 +212,12 @@ async function analyzePage(file) {
   for (const dep of assetDependencies) localInitial.add(dep);
 
   let assetCompressedBytes = 0;
+  const missing = [];
   for (const dep of localInitial) {
+    if (!existsSync(path.join(DIST, dep))) {
+      missing.push(dep);
+      continue;
+    }
     assetCompressedBytes += await compressedSize(dep);
   }
 
@@ -185,6 +232,7 @@ async function analyzePage(file) {
     totalCompressedBytes,
     requests,
     dependencies: [...localInitial].sort(),
+    missing: missing.sort(),
   };
 }
 
@@ -224,6 +272,9 @@ for (const file of htmlFiles) {
   const page = await analyzePage(file);
   results.push(page);
   const prefix = `${page.page}:`;
+  for (const missing of page.missing) {
+    errors.push(`${prefix} missing local dependency ${missing}`);
+  }
   if (page.htmlRawBytes > BUDGETS.htmlRawBytes) {
     errors.push(
       `${prefix} HTML ${formatBytes(page.htmlRawBytes)} exceeds ${formatBytes(BUDGETS.htmlRawBytes)} raw budget; paginate/filter server-rendered content instead of dumping a full dataset`,

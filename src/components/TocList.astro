@@ -1,0 +1,24 @@
+---
+interface Item {
+	slug: string;
+	text: string;
+	children: Item[];
+}
+
+interface Props {
+	items: Item[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="toc-mobile-list">
+	{items.map((heading) => (
+		<li>
+			<a href={`#${heading.slug}`} data-toc-link>
+				<span>{heading.text}</span>
+			</a>
+			{heading.children.length > 0 && <Astro.self items={heading.children} />}
+		</li>
+	))}
+</ul>

@@ -1,30 +1,22 @@
 ---
 import EditLink from 'virtual:starlight/components/EditLink';
-import LastUpdated from 'virtual:starlight/components/LastUpdated';
 import Pagination from 'virtual:starlight/components/Pagination';
-import config from 'virtual:starlight/user-config';
-import { Icon } from '@astrojs/starlight/components';
 ---
 
 <footer class="sl-flex">
-	<p class="disclaimer">
-		Unofficial fan wiki. Not affiliated with or endorsed by Marvelous, XSEED Games, or
-		Marvelous Europe. Rune Factory and its assets are © Marvelous Inc. and their respective
-		owners. Game excerpts are included for identification and reference only; rights holders
-		may <a href="/takedown/">request removal</a>.
-	</p>
+	<Pagination />
 
 	<div class="meta sl-flex">
 		<EditLink />
-		<LastUpdated />
 	</div>
-	<Pagination />
 
-	{config.credits && (
-		<a class="kudos sl-flex" href="https://starlight.astro.build">
-			<Icon name="starlight" /> {Astro.locals.t('builtWithStarlight.label')}
-		</a>
-	)}
+	<p class="disclaimer">
+		Unofficial fan project, not affiliated with or endorsed by Marvelous, XSEED Games, or Marvelous
+		Europe. Rune Factory 4 Special and its assets are © Marvelous Inc. and their respective
+		owners. Rights holders may request removal via the{' '}
+		<a href="/takedown/">takedown page</a>. <a href="/about/">About &amp; disclaimer</a> ·{' '}
+		<a href="https://starlight.astro.build" target="_blank" rel="noopener noreferrer">Built with Starlight<span class="sr-only"> (opens in new tab)</span></a>
+	</p>
 </footer>
 
 <style>
@@ -35,7 +27,7 @@ import { Icon } from '@astrojs/starlight/components';
 		}
 
 		.disclaimer {
-			margin: 3rem 0 0;
+			margin: 0;
 			padding-top: 1rem;
 			border-top: 1px solid var(--sl-color-hairline);
 			font-size: var(--sl-text-xs);
@@ -50,29 +42,6 @@ import { Icon } from '@astrojs/starlight/components';
 			margin-top: 0;
 			font-size: var(--sl-text-sm);
 			color: var(--sl-color-gray-3);
-		}
-
-		.meta > :global(p:only-child) {
-			margin-inline-start: auto;
-		}
-
-		.kudos {
-			align-items: center;
-			gap: 0.5em;
-			margin: 0 auto 1.5rem;
-			font-size: var(--sl-text-xs);
-			text-decoration: none;
-			color: var(--sl-color-gray-3);
-		}
-
-		.kudos:hover {
-			color: var(--sl-color-white);
-		}
-	}
-
-	@layer starlight.components {
-		.kudos :global(svg) {
-			color: var(--sl-color-orange);
 		}
 	}
 </style>

@@ -53,6 +53,12 @@ author, source URL, and license in the asset manifest and in `NOTICE.md`.
   and dataset hashes.
 - Size budget: no single data file over 5 MiB and no more than 50 MiB total under `data/`.
   `npm run check:data-size` enforces the budget; split a dataset if it approaches the limit.
+- Generated pages must set `editUrl` explicitly to an absolute URL pointing at the dataset
+  in `data/` or the generator script in `scripts/generate/` (for example
+  `editUrl: https://github.com/tinyloom/rf4s-wiki/blob/main/data/items.json`), or set
+  `editUrl: false`. Do not rely on the default `editLink` fallback for generated pages; it
+  points at the page's own source file, which may be generated output or absent for dynamic
+  routes.
 - Generated data and game-derived assets are not covered by the code or content licenses;
   see `NOTICE.md`.
 
@@ -64,7 +70,7 @@ page:
 
 - HTML: at most 128 KiB raw and 32 KiB brotli-compressed.
 - Initial payload: at most 128 KiB brotli-compressed for HTML plus referenced or
-  transitively imported local CSS/JS assets.
+  transitively imported local CSS/JS assets and CSS `url()` assets such as self-hosted fonts.
 - Initial requests: at most 16 (local CSS/JS/assets plus non-lazy external resources).
 - `dist/_headers` must keep immutable caching for hashed `/_astro/*` assets. Check your
   header rules when adding a new hashed asset directory.

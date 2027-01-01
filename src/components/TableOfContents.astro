@@ -1,0 +1,83 @@
+---
+import TableOfContentsList from './TableOfContentsList.astro';
+
+const { toc } = Astro.locals.starlightRoute;
+---
+
+{toc && (
+	<starlight-toc data-min-h={toc.minHeadingLevel} data-max-h={toc.maxHeadingLevel}>
+		<nav aria-labelledby="starlight__on-this-page">
+			<h2 id="starlight__on-this-page">{Astro.locals.t('tableOfContents.onThisPage')}</h2>
+			<TableOfContentsList items={toc.items} />
+		</nav>
+	</starlight-toc>
+)}
+
+<script>
+	// Scroll-spy for the desktop TOC, matching the mobile TOC: the last section wins
+	// at the bottom of the page and clicked links stay current.
+	document.querySelectorAll<HTMLElement>('.right-sidebar-panel starlight-toc').forEach((toc) => {
+		const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'));
+		if (links.length === 0) return;
+		let clickedLink: HTMLAnchorElement | null = null;
+
+		const setCurrent = (link: HTMLAnchorElement) => {
+			links.forEach((a) => {
+				if (a !== link) a.removeAttribute('aria-current');
+			});
+			link.setAttribute('aria-current', 'true');
+		};
+
+		const getHeading = (link: HTMLAnchorElement) => {
+			const raw = link.getAttribute('href')?.slice(1);
+			if (!raw) return null;
+			try {
+				return document.getElementById(decodeURIComponent(raw));
+			} catch {
+				return document.getElementById(raw);
+			}
+		};
+
+		const updateCurrent = () => {
+			const scrollPaddingTop =
+				parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+			const threshold = scrollPaddingTop + 4;
+			const scrollable = document.documentElement.scrollHeight > window.innerHeight + 2;
+			const atBottom =
+				scrollable &&
+				window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+			let current = links[0];
+			for (const link of links) {
+				const heading = getHeading(link);
+				if (heading && heading.getBoundingClientRect().top <= threshold) {
+					current = link;
+				}
+			}
+			if (!scrollable && clickedLink) current = clickedLink;
+			if (atBottom && links.length > 0) current = links[links.length - 1];
+			if (current) setCurrent(current);
+		};
+
+		let pending = false;
+		const scheduleUpdate = () => {
+			if (pending) return;
+			pending = true;
+			requestAnimationFrame(() => {
+				pending = false;
+				updateCurrent();
+			});
+		};
+
+		links.forEach((link) => {
+			link.addEventListener('click', () => {
+				clickedLink = link;
+				setCurrent(link);
+				scheduleUpdate();
+			});
+		});
+
+		window.addEventListener('scroll', scheduleUpdate, { passive: true });
+		window.addEventListener('resize', scheduleUpdate);
+		updateCurrent();
+	});
+</script>

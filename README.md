@@ -7,6 +7,7 @@ Live site: <https://rf4s-wiki.tinyloom.workers.dev>
 
 ## Project documents
 
+- [`DESIGN.md`](DESIGN.md) — visual direction, tokens, typography, and components
 - [`POLICY.md`](POLICY.md) — content, asset, licensing, and takedown policy
 - [`OFFICIAL-SOURCES.md`](OFFICIAL-SOURCES.md) — verified official trailers/stores/accounts
 - [`NOTICE.md`](NOTICE.md) — ownership and disclaimer
@@ -18,13 +19,18 @@ Live site: <https://rf4s-wiki.tinyloom.workers.dev>
 
 ```text
 src/content/docs/       Markdown/MDX wiki pages (standard Markdown links, no [[wikilinks]])
-src/components/         Astro components (Footer disclaimer override)
-scripts/                Data/asset validators, tests, and link/performance checks
+src/content/i18n/       Starlight UI string overrides
+src/components/         Astro components (theme overrides and wiki components)
+src/styles/theme.css    Colour, type, and component styles from DESIGN.md
+src/pages/robots.txt.ts Generates robots.txt from the configured site URL
+public/fonts/           Self-hosted Bitter and Nunito Sans woff2 subsets and licenses
+.env.example            Copy to .env for SITE_URL, PUBLIC_ASSET_BASE, takedown email
+scripts/                Data/asset validators, tests, and link/performance/metadata checks
 scripts/generate/       Generator workflow docs (output goes to gitignored staging/data/)
 scripts/lib/            Data schema allowlists, validation, and staging output helper
 data/                   Generated game datasets (JSON, size-budgeted)
-assets.manifest.json    Allowlist of public game-derived assets + provenance
-public/                 Small static site files (favicon)
+assets.manifest.json    Allowlist of public site and game-derived assets + provenance
+public/                 Static site files (fonts, icons, _headers)
 ```
 
 ## Where things live (and where they don't)
@@ -34,7 +40,8 @@ public/                 Small static site files (favicon)
 | Raw game rip | private source, not included in this repo | **No** — never in Git or published |
 | Wiki pages + original content | this repo | Yes |
 | Generated facts (JSON/pages) | this repo | Yes |
-| Optimized public assets (icons, portraits, maps, GLBs) | separate public asset host | Yes, via configured asset base URL |
+| Original and licensed site assets (favicon, site mark, web fonts) | `public/` in this repo, listed in `assets.manifest.json` | Yes |
+| Optimized game-derived assets (icons, portraits, maps, GLBs) | separate public asset host | Yes, via configured asset base URL |
 
 Generator scripts never modify private source material. Published game-derived assets
 are allowlisted in `assets.manifest.json` so they can be regenerated or removed quickly.
@@ -51,27 +58,28 @@ npm run verify           # full check before finishing
 ```
 
 `predev` and `prebuild` run `validate:assets`, `validate:data`, and `check:data-size`;
-`postbuild` runs `check:links` and `check:performance`. `npm run build` outputs `dist/`.
+`postbuild` runs `check:links`, `check:performance`, and `check:metadata`. `npm run build` outputs `dist/`.
 
 ## Verification and tests
 
 Run `npm run verify` before opening a pull request. It chains asset/data validation,
-data-size checks, the test suite, the build, and the postbuild link and performance
-checks. Automated tests cover the data pipeline; for page, UI, or visual changes, also
+data-size checks, the test suite, the build, and the postbuild link, performance, and
+metadata checks. Automated tests cover the data pipeline, asset manifest validator, and data-size budget; for page, UI, or visual changes, also
 inspect the built HTML in `dist/` and check the result in `npm run preview`. For
 generated data, validate and review the staged output before promoting it to `data/`.
 
 | Command | Purpose |
 |---|---|
-| `npm run validate:assets` | Check `assets.manifest.json` for missing/duplicate IDs, unsafe paths, and allowed statuses |
+| `npm run validate:assets` | Check `assets.manifest.json` for missing/duplicate IDs, unsafe paths, allowed statuses, licensed provenance, local file existence, and unlisted files under `public/` |
 | `npm run validate:data` | Check committed `data/` schemas, field allowlists, record IDs and ordering, `_meta.json` counts, and SHA-256 hashes |
 | `npm run validate:data -- staging/data` | Validate generated data in the review folder |
 | `npm run check:data-size` | Enforce the `data/` budget (5 MiB per file, 50 MiB total) |
 | `npm run check:data-size -- staging/data` | Check the review folder size budget |
-| `npm test` | Run `scripts/*.test.mjs` data validator and staging writer tests |
-| `npm run build` | Build `dist/`, then run the built-link and performance checks |
-| `npm run check:links` | Check local links in an existing `dist/` build |
-| `npm run check:performance` | Check per-page HTML, initial payload, and request budgets in `dist/` |
+| `npm test` | Run `scripts/*.test.mjs` data/asset validator, data-size budget, and staging writer tests |
+| `npm run build` | Build `dist/`, then run the built-link, performance, and metadata checks |
+| `npm run check:links` | Check local links and nested `<p>` markup in an existing `dist/` build |
+| `npm run check:performance` | Check per-page HTML, initial payload (including CSS `url()` assets), and request budgets in `dist/` |
+| `npm run check:metadata` | Check built page titles, descriptions, canonicals, and 404 `noindex` in `dist/` |
 | `npm run preview` | Serve the production build for manual page checks |
 | `npm run verify` | Run all validation, tests, build, and postbuild checks |
 
@@ -85,8 +93,9 @@ generated data, validate and review the staged output before promoting it to `da
 - Public game-derived assets are listed in `assets.manifest.json` and hosted separately
   from this repository; they are never committed here. See `POLICY.md` and
   `CONTRIBUTING.md`.
-- `npm run build` fails on missing internal page or asset links, or when a built page
-  exceeds the per-page performance budgets in `scripts/check-page-performance.mjs`.
+- `npm run build` fails on missing internal page or asset links, invalid page metadata,
+  or when a built page exceeds the per-page performance budgets in
+  `scripts/check-page-performance.mjs`.
 
 ## Takedown contact
 

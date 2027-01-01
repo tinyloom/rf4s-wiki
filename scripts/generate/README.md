@@ -33,7 +33,7 @@ dataset. Existing fields are intentionally narrow; expand them only when needed.
 2. Validate and size-check the staged output:
    `npm run validate:data -- staging/data` and
    `npm run check:data-size -- staging/data`.
-3. Compare staged and committed data (`diff -u data staging`), including counts, field
+3. Compare staged and committed data (`diff -ur data staging/data`), including counts, field
    names, and `_meta.json`.
 4. Copy the approved JSON files from `staging/data/` into `data/`.
 5. Run `npm run verify` and submit the change for review.

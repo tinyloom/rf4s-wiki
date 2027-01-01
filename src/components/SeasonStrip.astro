@@ -1,0 +1,29 @@
+---
+type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+
+interface Props {
+	seasons: Season | Season[];
+	class?: string;
+}
+
+const labels: Record<Season, string> = {
+	spring: 'Spring',
+	summer: 'Summer',
+	autumn: 'Autumn',
+	winter: 'Winter',
+};
+
+const { seasons, class: className } = Astro.props;
+const list = Array.isArray(seasons) ? seasons : [seasons];
+---
+
+{list.length > 0 && (
+	<span class:list={['season-strip', className]} role="group" aria-label="Season">
+		{list.map((season) => (
+			<span class:list={['season-chip', `season-${season}`]}>
+				<span class="season-dot" aria-hidden="true" />
+				{labels[season]}
+			</span>
+		))}
+	</span>
+)}

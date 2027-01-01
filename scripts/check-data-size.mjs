@@ -12,6 +12,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 
 const files = [];
+const errors = [];
 
 async function walk(dir) {
   let entries;
@@ -28,10 +29,13 @@ async function walk(dir) {
       await walk(full);
     } else if (entry.isFile()) {
       const relative = path.relative(DATA_DIR, full).split(path.sep).join('/');
-      if (relative === 'README.md' || entry.name.startsWith('.')) continue;
+      if (relative === 'README.md') continue;
       const info = await stat(full);
       const fromRoot = path.relative(ROOT, full).split(path.sep).join('/');
       files.push({ path: fromRoot.startsWith('..') ? full : fromRoot, bytes: info.size });
+    } else {
+      const relative = path.relative(DATA_DIR, full).split(path.sep).join('/');
+      errors.push(`${relative}: symlinks and non-regular files are not allowed`);
     }
   }
 }
@@ -45,7 +49,6 @@ try {
 
 await walk(DATA_DIR);
 
-const errors = [];
 let total = 0;
 
 for (const file of files) {

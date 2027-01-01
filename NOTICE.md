@@ -16,10 +16,22 @@ models, game data, and trademarks are © Marvelous Inc. and their respective own
   prices, recipes, drops, spawn tables, and similar game facts or text, together with
   game-derived excerpts listed in `assets.manifest.json` with `"status": "game-excerpt"`
   (allowlisted low-resolution icons, character portraits, rendered map/minimap images,
-  selected animated 3D model exports, and short item/skill/menu descriptions): **excluded
+  selected animated 3D model exports, and short item/skill/monster/menu descriptions): **excluded
   from the licenses above** and remain the property of their respective owners. They are
   included only for identification, reference, and commentary. No license is granted over
   them.
+
+## Fonts
+
+The site self-hosts **Bitter** (600) and **Nunito Sans** (400–700) under the SIL Open Font
+License 1.1. The fonts are used as open-licensed substitutes for the official site's
+typography; no game or official-site font files are included.
+
+- **Bitter** — The Bitter Project Authors, <https://github.com/solmatas/BitterPro>,
+  SIL Open Font License 1.1 (`public/fonts/Bitter-OFL.txt`).
+- **Nunito Sans** — The Nunito Sans Project Authors,
+  <https://github.com/Fonthausen/NunitoSans>, SIL Open Font License 1.1
+  (`public/fonts/NunitoSans-OFL.txt`).
 
 ## What is not hosted here
 

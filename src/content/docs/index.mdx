@@ -1,29 +1,26 @@
 ---
-title: Rune Factory 4 Special Wiki
+title: Field guide to Selphia
 description: Unofficial fan wiki for Rune Factory 4 Special — items, recipes, monsters, quests, characters, maps, and guides.
 template: splash
-hero:
-  tagline: An unofficial, ad-free fan wiki for Rune Factory 4 Special, covering game data, characters, maps, and guides.
-  actions:
-    - text: About & Disclaimer
-      link: /about/
-      icon: right-arrow
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import CategoryList from '../../components/CategoryList.astro';
+import LeafCallout from '../../components/LeafCallout.astro';
 
-<Aside type="caution" title="Unofficial fan project">
+<p class="home-lead">An unofficial field guide to Selphia: its seasons, crops, monsters, townspeople and festivals.</p>
+
+## Start here
+
+<CategoryList
+	items={[
+		{ label: 'About & disclaimer', href: '/about/', count: 1 },
+		{ label: 'Takedown & removal', href: '/takedown/', count: 1 },
+	]}
+/>
+
+<LeafCallout title="Unofficial fan project">
 	This wiki is not affiliated with or endorsed by Marvelous, XSEED Games, or Marvelous Europe.
 	Rune Factory 4 Special and its assets are © Marvelous Inc. and their respective owners.
 	No game files, rips, archives, or full-resolution asset packs are offered for download.
 	Allowlisted web-optimized excerpts are provided for display and reference only.
-</Aside>
-
-## About this wiki
-
-This wiki is an unofficial reference for Rune Factory 4 Special. Its scope includes:
-
-- **Game data** — items, recipes, crops, monsters, drops, spawn tables, and skills.
-- **Characters and places** — portraits, maps, minimaps, and points of interest.
-- **Original guides and summaries** — written by contributors, not copied from other wikis.
-- **Official links** — trailers, store pages, and channels from Marvelous / XSEED.
+</LeafCallout>

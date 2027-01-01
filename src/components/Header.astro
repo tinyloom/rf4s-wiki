@@ -1,0 +1,213 @@
+---
+import config from 'virtual:starlight/user-config';
+
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+import Icon from './Icon.astro';
+
+const shouldRenderSearch =
+	config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const showHomeMobileMenu = !hasSidebar;
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex"><SiteTitle /></div>
+	<div class="sl-flex print:hidden">{shouldRenderSearch && <Search />}</div>
+	{showHomeMobileMenu && (
+		<div class="home-mobile-prefs print:hidden">
+			<button
+				type="button"
+				class="icon-button home-prefs-toggle"
+				aria-label="Menu"
+				aria-expanded="false"
+				aria-controls="home-prefs-panel"
+				data-home-prefs-toggle
+			>
+				<Icon name="bars" />
+			</button>
+			<div class="home-prefs-panel" id="home-prefs-panel" hidden>
+				<div class="home-prefs-row">
+					<div class="social-icons"><SocialIcons /></div>
+					<ThemeSelect />
+				</div>
+			</div>
+		</div>
+	)}
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<div class="sl-flex social-icons"><SocialIcons /></div>
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('[data-home-prefs-toggle]').forEach((button) => {
+		const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+		if (!panel) return;
+		const close = (restoreFocus = false) => {
+			const hadFocus = panel.contains(document.activeElement);
+			panel.hidden = true;
+			button.setAttribute('aria-expanded', 'false');
+			if (restoreFocus || hadFocus) button.focus();
+		};
+		button.addEventListener('click', (event) => {
+			event.stopPropagation();
+			const willOpen = panel.hidden;
+			panel.hidden = !willOpen;
+			button.setAttribute('aria-expanded', String(willOpen));
+		});
+		document.addEventListener('click', (event) => {
+			if (panel.hidden) return;
+			const target = event.target as Node;
+			if (!panel.contains(target) && !button.contains(target)) close();
+		});
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && !panel.hidden) close(true);
+		});
+		document.addEventListener('focusin', (event) => {
+			if (panel.hidden) return;
+			const target = event.target as Node;
+			if (!panel.contains(target) && !button.contains(target)) close();
+		});
+	});
+
+	const sidebarPane = document.getElementById('starlight__sidebar');
+	if (sidebarPane) {
+		const popoverPane = sidebarPane as HTMLElement & { hidePopover?: () => void };
+		const isOpen = () => sidebarPane.matches(':popover-open');
+		const focusableSelector =
+			'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+		const getFocusable = () => {
+			const header = document.querySelector('header.header');
+			const menuButton = document.querySelector<HTMLElement>('.sl-menu-button');
+			const items: HTMLElement[] = [];
+			if (header) items.push(...header.querySelectorAll<HTMLElement>(focusableSelector));
+			if (menuButton) items.push(menuButton);
+			items.push(...sidebarPane.querySelectorAll<HTMLElement>(focusableSelector));
+			return items.filter((el) => {
+				const rect = el.getBoundingClientRect();
+				const style = getComputedStyle(el);
+				return (
+					rect.width > 0 &&
+					rect.height > 0 &&
+					style.display !== 'none' &&
+					style.visibility !== 'hidden'
+				);
+			});
+		};
+		document.addEventListener('keydown', (event) => {
+			if (event.key !== 'Tab' || !isOpen()) return;
+			const items = getFocusable();
+			if (items.length === 0) return;
+			const first = items[0];
+			const last = items[items.length - 1];
+			const active = document.activeElement;
+			if (!event.shiftKey && active === last) {
+				event.preventDefault();
+				first.focus();
+			} else if (event.shiftKey && active === first) {
+				event.preventDefault();
+				last.focus();
+			}
+		});
+		sidebarPane.addEventListener('click', (event) => {
+			if (!isOpen()) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest('a, button, summary, select, input, label')) return;
+			popoverPane.hidePopover?.();
+			document.querySelector<HTMLElement>('.sl-menu-button')?.focus();
+		});
+	}
+
+	const sidebarKey = 'rf4s-sidebar-collapsed';
+	const root = document.documentElement;
+	const sidebarButtons = document.querySelectorAll<HTMLButtonElement>('[data-sidebar-toggle]');
+
+	const syncSidebarButtons = () => {
+		const collapsed = root.hasAttribute('data-sidebar-collapsed');
+		sidebarButtons.forEach((button) => {
+			button.setAttribute('aria-pressed', String(collapsed));
+			button.setAttribute('aria-label', collapsed ? 'Show sidebar' : 'Hide sidebar');
+		});
+	};
+
+	if (localStorage.getItem(sidebarKey) === '1') {
+		root.setAttribute('data-sidebar-collapsed', '');
+	}
+	syncSidebarButtons();
+
+	sidebarButtons.forEach((button) => {
+		button.addEventListener('click', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			const collapsed = !root.hasAttribute('data-sidebar-collapsed');
+			root.toggleAttribute('data-sidebar-collapsed', collapsed);
+			localStorage.setItem(sidebarKey, collapsed ? '1' : '0');
+			syncSidebarButtons();
+		});
+	});
+</script>
+
+<style>
+	@layer starlight.core {
+		.header {
+			display: flex;
+			gap: var(--sl-nav-gap);
+			justify-content: space-between;
+			align-items: center;
+			height: 100%;
+		}
+
+		.title-wrapper {
+			overflow: clip;
+			padding: 0.25rem;
+			margin: -0.25rem;
+			min-width: 0;
+		}
+
+		.right-group,
+		.social-icons {
+			gap: 1rem;
+			align-items: center;
+		}
+		.social-icons::after {
+			content: '';
+			height: 2rem;
+			border-inline-end: 1px solid var(--sl-color-gray-5);
+		}
+
+		@media (min-width: 50rem) {
+			:global(:root[data-has-sidebar]) {
+				--__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
+			}
+			:global(:root:not([data-has-toc])) {
+				--__toc-width: 0rem;
+			}
+			.header {
+				--__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
+				--__main-column-fr: calc(
+					(
+							100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
+								(2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
+								var(--sl-content-width)
+						) / 2
+				);
+				display: grid;
+				grid-template-columns:
+					minmax(
+						calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))),
+						auto
+					)
+					1fr
+					auto;
+				align-content: center;
+			}
+		}
+	}
+</style>

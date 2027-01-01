@@ -78,5 +78,6 @@ or omit audio entirely.
 
 - Embed only official videos/players; don't mirror or hotlink images from official sites
   (copyright and link stability). Store page screenshots stay on the storefront.
-- Every external link opens with `rel="noopener"` and, if desired, an external-link icon.
+- External links that open in a new tab use `rel="noopener"` (and, if desired, an
+  external-link icon). Same-tab links need no `rel`.
 - If a video or page disappears, drop the embed and keep a text reference instead.

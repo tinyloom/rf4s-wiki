@@ -20,8 +20,43 @@ export default defineConfig({
       title: 'Rune Factory 4 Special Wiki',
       description:
         'Unofficial fan wiki for Rune Factory 4 Special: items, recipes, monsters, quests, characters, maps, and guides.',
+      head: [
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'apple-touch-icon',
+            href: '/apple-touch-icon.png',
+            sizes: '180x180',
+          },
+        },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'icon',
+            type: 'image/png',
+            href: '/favicon-32.png',
+            sizes: '32x32',
+          },
+        },
+        {
+          tag: 'noscript',
+          content:
+            '<style>[data-home-prefs-toggle],[data-sidebar-toggle]{display:none!important}site-search button[data-open-modal]:disabled{opacity:.55;cursor:not-allowed}</style>',
+        },
+      ],
+      editLink: {
+        baseUrl: 'https://github.com/tinyloom/rf4s-wiki/blob/main/',
+      },
+      customCss: ['./src/styles/theme.css'],
       components: {
+        EditLink: './src/components/EditLink.astro',
         Footer: './src/components/Footer.astro',
+        Header: './src/components/Header.astro',
+        Head: './src/components/Head.astro',
+        MobileTableOfContents: './src/components/MobileTableOfContents.astro',
+        PageTitle: './src/components/PageTitle.astro',
+        SiteTitle: './src/components/SiteTitle.astro',
+        TableOfContents: './src/components/TableOfContents.astro',
       },
       social: [
         {

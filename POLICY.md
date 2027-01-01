@@ -33,7 +33,8 @@ has a page) with the smallest reasonable amount of redistributed game expression
 | Raw localization files (`.eng`, `.strings`, etc.) or concatenated dumps of them | Never committed or generated. |
 
 The generator must whitelist fields per data table. It may emit `name`, `description`,
-and `help` for items/skills; dialogue/quest/NPC text must not be exported into public JSON.
+`effects`, and `help` for items, skills, and monsters (short functional text only);
+dialogue/quest/NPC text must not be exported into public JSON.
 
 ## 3. Visual assets
 
@@ -76,10 +77,12 @@ host, and load three.js `AnimationMixer` only on pages that need it.
 
 ## 5. Asset governance and takedown resilience
 
-- Public assets live on a **separate public asset host**, not in the content repository
-  or the site deployment. The content repository is the source of truth for pages and
-  data; the asset host URL is configurable so files and hosts can move without content
-  edits.
+- Game-derived public assets (`game-excerpt`) live on a **separate public asset host**,
+  not in the content repository or the site deployment. Original site assets
+  (`original`, e.g. the favicon and site mark) and `licensed` assets (e.g. self-hosted
+  web fonts) may live in `public/` when listed in `assets.manifest.json`. The content
+  repository is the source of truth for pages and data; the asset host URL is
+  configurable so files and hosts can move without content edits.
 - Every asset is recorded in `assets.manifest.json`:
 
   ```json
@@ -97,8 +100,9 @@ host, and load three.js `AnimationMixer` only on pages that need it.
   Allowed `status` values: `original` (our own art), `licensed` (explicit permission /
   free license), `game-excerpt` (allowlisted low-res excerpt from the game). Any asset
   without a manifest entry fails the build.
-- Assets must be referenced through a configurable public base URL, with a neutral
-  placeholder fallback when an asset is missing or removed, so pages still render.
+- Game-derived assets (`game-excerpt`) must be referenced through the configurable
+  public base URL, with a neutral placeholder fallback when an asset is missing or
+  removed, so pages still render.
 - On a takedown or complaint: remove the file from the asset host and its manifest
   entry, rebuild the site with placeholders, acknowledge receipt, and do not re-add the
   asset.
@@ -117,7 +121,7 @@ host, and load three.js `AnimationMixer` only on pages that need it.
   are trademarks/copyright of Marvelous; rights holders may request removal via the
   contact channel shown on `/takedown/`.
 - Do not use official logos or game fonts as site branding; do not name the site so it
-  looks official ("Unofficial" in the title/footer).
+  looks official ("Unofficial" in the footer and site description).
 - A license or "fair use" note cannot authorize use of assets we do not own. The
   protections here are: facts + original text, a minimal curated asset set, separate
   hosting, and fast removal.

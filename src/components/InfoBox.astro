@@ -1,0 +1,17 @@
+---
+interface Props {
+	title?: string;
+	class?: string;
+}
+
+const { title, class: className } = Astro.props;
+---
+
+<aside class:list={['info-box', className]} aria-label={title ?? 'Information'}>
+	{title && (
+		<div class="info-box-cap">
+			<span class="info-box-cap-text">{title}</span>
+		</div>
+	)}
+	<div class="info-box-body"><slot /></div>
+</aside>

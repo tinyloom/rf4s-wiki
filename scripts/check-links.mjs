@@ -41,6 +41,9 @@ let checked = 0;
 
 for (const page of htmlFiles) {
   const source = await readFile(path.join(DIST, page), 'utf8');
+  if (/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*<p\b/i.test(source)) {
+    errors.push(`${page}: nested <p> elements in built HTML`);
+  }
   const pageUrl =
     page === 'index.html'
       ? '/'

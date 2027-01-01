@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DATASETS, FORBIDDEN_KEYS } from './data-schema.mjs';
+import { isLocalPathLike, normalizeRelativePath } from './relative-path.mjs';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const META_KEYS = new Set(['schemaVersion', 'gameVersion', 'build', 'datasets']);
@@ -64,10 +65,38 @@ function validateField(value, field, location, errors) {
       if (typeof value !== 'boolean') errors.push(`${location}: must be a boolean`);
       break;
     case 'array':
-      if (!Array.isArray(value)) errors.push(`${location}: must be an array`);
+      if (!Array.isArray(value)) {
+        errors.push(`${location}: must be an array`);
+      } else if (!field.items) {
+        errors.push(`${location}: array schema has no item definition`);
+      } else {
+        for (const [index, item] of value.entries()) {
+          validateField(item, field.items, `${location}[${index}]`, errors);
+        }
+      }
       break;
     case 'object':
-      if (!isPlainObject(value)) errors.push(`${location}: must be an object`);
+      if (!isPlainObject(value)) {
+        errors.push(`${location}: must be an object`);
+      } else if (!field.fields || !isPlainObject(field.fields)) {
+        errors.push(`${location}: object schema has no field definitions`);
+      } else {
+        for (const key of Object.keys(value)) {
+          if (!Object.hasOwn(field.fields, key)) {
+            errors.push(`${location}: field "${key}" is not allowlisted`);
+          }
+        }
+        for (const [subfield, definition] of Object.entries(field.fields)) {
+          const nested = Object.hasOwn(value, subfield) ? value[subfield] : undefined;
+          if (nested === undefined) {
+            if (definition.required) {
+              errors.push(`${location}: missing required field "${subfield}"`);
+            }
+            continue;
+          }
+          validateField(nested, definition, `${location}.${subfield}`, errors);
+        }
+      }
       break;
     default:
       errors.push(`${location}: unsupported schema type "${field.type}"`);
@@ -75,7 +104,7 @@ function validateField(value, field, location, errors) {
 }
 
 export function validateDataset(name, records) {
-  const schema = DATASETS[name];
+  const schema = Object.hasOwn(DATASETS, name) ? DATASETS[name] : null;
   if (!schema) {
     return [`${name}: unknown dataset (add a schema in scripts/lib/data-schema.mjs)`];
   }
@@ -95,13 +124,13 @@ export function validateDataset(name, records) {
     checkForbiddenKeys(record, location, errors);
 
     for (const key of Object.keys(record)) {
-      if (!(key in schema.fields)) {
+      if (!Object.hasOwn(schema.fields, key)) {
         errors.push(`${location}: field "${key}" is not allowlisted for ${name}`);
       }
     }
 
     for (const [field, definition] of Object.entries(schema.fields)) {
-      const value = record[field];
+      const value = Object.hasOwn(record, field) ? record[field] : undefined;
       if (value === undefined) {
         if (definition.required) errors.push(`${location}: missing required field "${field}"`);
         continue;
@@ -141,9 +170,13 @@ function validateMeta(meta, fileData, errors) {
   if (meta.schemaVersion !== 1) errors.push('_meta.json: schemaVersion must be 1');
   if (typeof meta.gameVersion !== 'string' || !meta.gameVersion.trim()) {
     errors.push('_meta.json: gameVersion must be a non-empty string');
+  } else if (isLocalPathLike(meta.gameVersion)) {
+    errors.push('_meta.json: gameVersion must not contain local paths');
   }
-  if (meta.build !== undefined && typeof meta.build !== 'string') {
-    errors.push('_meta.json: build must be a string');
+  if (meta.build !== undefined && (typeof meta.build !== 'string' || !meta.build.trim())) {
+    errors.push('_meta.json: build must be a non-empty string');
+  } else if (typeof meta.build === 'string' && isLocalPathLike(meta.build)) {
+    errors.push('_meta.json: build must not contain local paths');
   }
   if (!isPlainObject(meta.datasets)) {
     errors.push('_meta.json: datasets must be an object');
@@ -159,7 +192,7 @@ function validateMeta(meta, fileData, errors) {
 
   for (const [name, info] of Object.entries(meta.datasets)) {
     const location = `_meta.json.datasets.${name}`;
-    if (!(name in DATASETS)) {
+    if (!Object.hasOwn(DATASETS, name)) {
       errors.push(`_meta.json: unknown dataset "${name}"`);
       continue;
     }
@@ -180,14 +213,18 @@ function validateMeta(meta, fileData, errors) {
     if (typeof info.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(info.sha256)) {
       errors.push(`${location}.sha256: must be a 64-character lowercase hex digest`);
     }
-    if (info.generator !== undefined && (typeof info.generator !== 'string' || !info.generator.trim())) {
-      errors.push(`${location}.generator: must be a non-empty string when present`);
+    if (info.generator !== undefined) {
+      if (!normalizeRelativePath(info.generator)) {
+        errors.push(`${location}.generator: must be a safe repo-relative path when present`);
+      }
     }
     if (
       info.generatorVersion !== undefined &&
       (typeof info.generatorVersion !== 'string' || !info.generatorVersion.trim())
     ) {
       errors.push(`${location}.generatorVersion: must be a non-empty string when present`);
+    } else if (typeof info.generatorVersion === 'string' && isLocalPathLike(info.generatorVersion)) {
+      errors.push(`${location}.generatorVersion: must not contain local paths`);
     }
 
     const data = fileData.get(name);
@@ -223,12 +260,21 @@ export async function validateDataDirectory(dir) {
 
   const jsonFiles = [];
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-    if (entry.name === 'README.md' || entry.name.startsWith('.')) continue;
+    if (entry.name === 'README.md' && entry.isFile()) continue;
+    if (entry.name.startsWith('.')) {
+      errors.push(`data directory: unexpected hidden entry "${entry.name}"`);
+      continue;
+    }
     if (entry.isDirectory()) {
       errors.push(`data directory must be flat; found directory "${entry.name}"`);
       continue;
     }
-    if (!entry.isFile()) continue;
+    if (!entry.isFile()) {
+      errors.push(
+        `data directory: unsupported entry "${entry.name}" (symlinks and non-regular files are not allowed)`,
+      );
+      continue;
+    }
     if (!entry.name.endsWith('.json')) {
       errors.push(`unexpected file "${entry.name}"; only README.md and JSON datasets are allowed`);
       continue;
@@ -245,7 +291,7 @@ export async function validateDataDirectory(dir) {
   const fileData = new Map();
   for (const file of datasetFiles) {
     const name = file.slice(0, -'.json'.length);
-    if (!(name in DATASETS)) {
+    if (!Object.hasOwn(DATASETS, name)) {
       errors.push(`${file}: unknown dataset; add a schema in scripts/lib/data-schema.mjs`);
       continue;
     }
@@ -269,14 +315,16 @@ export async function validateDataDirectory(dir) {
   }
 
   if (hasMeta) {
+    let parsed = false;
     try {
       const raw = await readFile(path.join(dir, '_meta.json'), 'utf8');
       meta = JSON.parse(raw);
+      parsed = true;
     } catch (error) {
       errors.push(`_meta.json: invalid JSON (${error.message})`);
       meta = null;
     }
-    if (meta !== null) validateMeta(meta, fileData, errors);
+    if (parsed) validateMeta(meta, fileData, errors);
   }
 
   return { errors, datasets, meta };

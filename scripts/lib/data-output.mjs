@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATASETS } from './data-schema.mjs';
+import { isLocalPathLike, normalizeRelativePath } from './relative-path.mjs';
 import { sha256, validateDataset } from './data-validation.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -27,21 +28,33 @@ export async function writeDataset({
   generator,
   generatorVersion,
 }) {
-  if (!(name in DATASETS)) {
+  if (!Object.hasOwn(DATASETS, name)) {
     throw new Error(`Unknown dataset "${name}"; add a schema in scripts/lib/data-schema.mjs`);
   }
   if (!Array.isArray(records)) throw new Error('records must be an array');
   if (typeof gameVersion !== 'string' || !gameVersion.trim()) {
     throw new Error('gameVersion is required so committed data records its game build');
   }
-  if (generator !== undefined && (typeof generator !== 'string' || !generator.trim())) {
-    throw new Error('generator must be a non-empty repo-relative path when provided');
+  if (isLocalPathLike(gameVersion)) {
+    throw new Error('gameVersion must not contain local paths');
+  }
+  if (build !== undefined && (typeof build !== 'string' || !build.trim())) {
+    throw new Error('build must be a non-empty string when provided');
+  }
+  if (typeof build === 'string' && isLocalPathLike(build)) {
+    throw new Error('build must not contain local paths');
+  }
+  if (generator !== undefined && !normalizeRelativePath(generator)) {
+    throw new Error('generator must be a safe repo-relative path when provided');
   }
   if (
     generatorVersion !== undefined &&
     (typeof generatorVersion !== 'string' || !generatorVersion.trim())
   ) {
     throw new Error('generatorVersion must be a non-empty string when provided');
+  }
+  if (typeof generatorVersion === 'string' && isLocalPathLike(generatorVersion)) {
+    throw new Error('generatorVersion must not contain local paths');
   }
 
   const sorted = [...records].sort((left, right) => {
@@ -76,7 +89,15 @@ export async function writeDataset({
       datasets: {},
     };
   } else {
-    if (meta.schemaVersion !== 1 || !meta.datasets || typeof meta.datasets !== 'object' || Array.isArray(meta.datasets)) {
+    if (
+      !meta ||
+      typeof meta !== 'object' ||
+      Array.isArray(meta) ||
+      meta.schemaVersion !== 1 ||
+      !meta.datasets ||
+      typeof meta.datasets !== 'object' ||
+      Array.isArray(meta.datasets)
+    ) {
       throw new Error('Existing staging _meta.json is invalid; clear the staging output and regenerate');
     }
     if (meta.gameVersion !== gameVersion || (meta.build ?? undefined) !== build) {

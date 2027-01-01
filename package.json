@@ -16,11 +16,12 @@
     "predev": "npm run validate:assets && npm run validate:data && npm run check:data-size",
     "build": "astro build",
     "prebuild": "npm run validate:assets && npm run validate:data && npm run check:data-size",
-    "postbuild": "npm run check:links && npm run check:performance",
+    "postbuild": "npm run check:links && npm run check:performance && npm run check:metadata",
     "verify": "npm run validate:assets && npm run validate:data && npm run check:data-size && npm test && npm run build",
     "preview": "astro preview",
     "deploy": "npm run build && wrangler deploy",
-    "astro": "astro"
+    "astro": "astro",
+    "check:metadata": "node scripts/check-metadata.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",

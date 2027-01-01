@@ -1,0 +1,37 @@
+---
+const { entry, siteTitle } = Astro.locals.starlightRoute;
+const isHome = Astro.url.pathname === '/';
+const title = isHome ? siteTitle : entry.data.title;
+---
+
+<div class="page-title-wrap">
+	{isHome && <p class="page-eyebrow">Selphia town almanac</p>}
+	<h1 id="_top" data-page-title>{title}</h1>
+</div>
+
+<style>
+	.page-title-wrap {
+		margin-top: 1rem;
+	}
+
+	.page-eyebrow {
+		margin: 0 0 6px;
+		color: var(--forest);
+		font-size: var(--sl-text-2xs);
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		line-height: 1.4;
+		text-transform: uppercase;
+	}
+
+	h1 {
+		display: inline-block;
+		margin: 0;
+		padding-bottom: 0.25em;
+		border-bottom: 2px solid var(--gold);
+		font-size: var(--sl-text-h1);
+		font-weight: 600;
+		line-height: 1.15;
+		color: var(--teal);
+	}
+</style>

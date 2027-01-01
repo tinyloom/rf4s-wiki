@@ -1,0 +1,17 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<aside class="leaf-callout" aria-label={title}>
+	<h3>
+		<Icon name="leaf" class="leaf-callout-icon" />
+		{title}
+	</h3>
+	<div class="leaf-callout-body"><slot /></div>
+</aside>

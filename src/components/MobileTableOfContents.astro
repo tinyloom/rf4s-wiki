@@ -1,0 +1,207 @@
+---
+import Icon from './Icon.astro';
+import TocList from './TocList.astro';
+
+const { toc, hasSidebar } = Astro.locals.starlightRoute;
+---
+
+{toc && (
+	<mobile-starlight-toc>
+		<nav class:list={[{ 'has-sidebar-toggle': hasSidebar }]} aria-labelledby="starlight__on-this-page--mobile">
+			{hasSidebar && (
+				<button
+					type="button"
+					class="sidebar-toggle toc-top-toggle"
+					aria-label="Hide sidebar"
+					aria-pressed="false"
+					data-sidebar-toggle
+				>
+					<Icon name="sidebar" size="1rem" />
+				</button>
+			)}
+			<details id="starlight__mobile-toc">
+				<summary id="starlight__on-this-page--mobile" class="sl-flex">
+					<span class="toggle sl-flex">
+						{Astro.locals.t('tableOfContents.onThisPage')}
+						<Icon name="right-caret" class="caret" size="1rem" />
+					</span>
+					<span class="display-current"></span>
+				</summary>
+				<div class="dropdown"><TocList items={toc.items} /></div>
+			</details>
+		</nav>
+	</mobile-starlight-toc>
+)}
+
+<style>
+	@layer starlight.core {
+		nav {
+			position: fixed;
+			z-index: var(--sl-z-index-toc);
+			top: calc(var(--sl-nav-height) - 1px);
+			inset-inline: 0;
+			border-top: 1px solid var(--sl-color-gray-5);
+			background-color: var(--sl-color-bg-nav);
+		}
+		@media (min-width: 50rem) {
+			nav {
+				inset-inline-start: var(--sl-content-inline-start, 0);
+			}
+
+			nav.has-sidebar-toggle summary {
+				padding-inline-start: calc(1rem + 44px + 0.5rem);
+			}
+		}
+
+		summary {
+			gap: 0.5rem;
+			align-items: center;
+			height: var(--sl-mobile-toc-height);
+			border-bottom: 1px solid var(--sl-color-hairline-shade);
+			padding: 0.125rem 1rem;
+			font-size: var(--sl-text-xs);
+			outline-offset: var(--sl-outline-offset-inside);
+		}
+		summary::marker,
+		summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.toggle {
+			flex-shrink: 0;
+			gap: 1rem;
+			align-items: center;
+			justify-content: space-between;
+			border: 1px solid var(--muted);
+			border-radius: var(--radius-control);
+			padding-block: 0.5rem;
+			padding-inline-start: 0.75rem;
+			padding-inline-end: 0.5rem;
+			line-height: 1;
+			background-color: var(--sl-color-black);
+			user-select: none;
+			cursor: pointer;
+		}
+		details[open] .toggle {
+			color: var(--sl-color-white);
+			border-color: var(--sl-color-accent);
+		}
+		details .toggle:hover {
+			color: var(--sl-color-white);
+			border-color: var(--sl-color-gray-2);
+		}
+
+		:global([dir='rtl']) .caret {
+			transform: rotateZ(180deg);
+		}
+		details[open] .caret {
+			transform: rotateZ(90deg);
+		}
+
+		.display-current {
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			overflow: hidden;
+			color: var(--sl-color-white);
+		}
+
+		.dropdown {
+			--border-top: 1px;
+			margin-top: calc(-1 * var(--border-top));
+			border: var(--border-top) solid var(--border);
+			border-top-color: var(--border);
+			max-height: calc(85vh - var(--sl-nav-height) - var(--sl-mobile-toc-height));
+			overflow-y: auto;
+			background-color: var(--paper);
+			box-shadow: var(--shadow-popover);
+			overscroll-behavior: contain;
+		}
+	}
+</style>
+
+<script>
+	class MobileStarlightTOC extends HTMLElement {
+		constructor() {
+			super();
+			const details = this.querySelector('details');
+			if (!details) return;
+			const links = Array.from(details.querySelectorAll<HTMLAnchorElement>('a[data-toc-link]'));
+			const display = details.querySelector<HTMLElement>('.display-current');
+
+			const closeToC = () => {
+				details.open = false;
+			};
+			let clickedLink: HTMLAnchorElement | null = null;
+			links.forEach((a) => {
+				a.addEventListener('click', () => {
+					closeToC();
+					clickedLink = a;
+					setCurrent(a);
+					scheduleUpdate();
+					const id = a.getAttribute('href')?.slice(1);
+					const target = id ? document.getElementById(id) : null;
+					if (target) {
+						if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+						target.focus({ preventScroll: true });
+					}
+				});
+			});
+			window.addEventListener('click', (e) => {
+				if (!details.contains(e.target as Node)) closeToC();
+			});
+			window.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape' && details.open) {
+					const hasFocus = details.contains(document.activeElement);
+					closeToC();
+					if (hasFocus) {
+						details.querySelector('summary')?.focus();
+					}
+				}
+			});
+
+			const setCurrent = (link: HTMLAnchorElement) => {
+				links.forEach((a) => a.removeAttribute('aria-current'));
+				link.setAttribute('aria-current', 'true');
+				if (display) display.textContent = link.textContent?.trim() ?? '';
+			};
+
+			const updateCurrent = () => {
+				const scrollPaddingTop =
+					parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+				const threshold = scrollPaddingTop + 4;
+				const scrollable =
+					document.documentElement.scrollHeight > window.innerHeight + 2;
+				const atBottom =
+					scrollable &&
+					window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+				let current = links[0];
+				for (const link of links) {
+					const id = link.getAttribute('href')?.slice(1);
+					const heading = id ? document.getElementById(id) : null;
+					if (heading && heading.getBoundingClientRect().top <= threshold) {
+						current = link;
+					}
+				}
+				if (!scrollable && clickedLink) current = clickedLink;
+				if (atBottom && links.length > 0) current = links[links.length - 1];
+				if (current) setCurrent(current);
+			};
+
+			let pending = false;
+			const scheduleUpdate = () => {
+				if (pending) return;
+				pending = true;
+				requestAnimationFrame(() => {
+					pending = false;
+					updateCurrent();
+				});
+			};
+
+			window.addEventListener('scroll', scheduleUpdate, { passive: true });
+			window.addEventListener('resize', scheduleUpdate);
+			updateCurrent();
+		}
+	}
+
+	customElements.define('mobile-starlight-toc', MobileStarlightTOC);
+</script>

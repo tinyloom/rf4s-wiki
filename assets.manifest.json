@@ -1,4 +1,45 @@
 {
   "version": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "site/favicon-svg",
+      "file": "favicon.svg",
+      "status": "original",
+      "source": "Original RF4S Wiki rune-seed mark",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "id": "site/favicon-32",
+      "file": "favicon-32.png",
+      "status": "original",
+      "source": "Original RF4S Wiki rune-seed mark",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "site/apple-touch-icon",
+      "file": "apple-touch-icon.png",
+      "status": "original",
+      "source": "Original RF4S Wiki rune-seed mark",
+      "width": 180,
+      "height": 180
+    },
+    {
+      "id": "font/bitter-600-latin",
+      "file": "fonts/bitter-600-latin.woff2",
+      "status": "licensed",
+      "license": "SIL Open Font License 1.1",
+      "author": "The Bitter Project Authors",
+      "source": "https://github.com/solmatas/BitterPro"
+    },
+    {
+      "id": "font/nunito-sans-latin",
+      "file": "fonts/nunito-sans-latin.woff2",
+      "status": "licensed",
+      "license": "SIL Open Font License 1.1",
+      "author": "The Nunito Sans Project Authors",
+      "source": "https://github.com/Fonthausen/NunitoSans"
+    }
+  ]
 }
